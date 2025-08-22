@@ -1,7 +1,18 @@
 black
+fiona
 flake8
+geopandas
 isort
-mkdocs
+matplotlib
+numpy
 pip
 python-dotenv
+rasterio
+rasterstats
+scikit-image
+scikit-learn
+scipy
+shapely
+tensorflow
+torch
 -e .
