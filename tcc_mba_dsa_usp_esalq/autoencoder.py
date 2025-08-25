@@ -9,15 +9,19 @@ from keras.layers import Input, Dense
 from keras.models import Model
 import matplotlib.pyplot as plt
 from sklearn.preprocessing import StandardScaler
+from dotenv import find_dotenv, load_dotenv
+
+# environment variables
+dotenv_path = find_dotenv()
+load_dotenv(dotenv_path)
+
+AUTOENCODER_FOLDER_PATH = os.getenv("AUTOENCODER_FOLDER_PATH")
 
 # --- 1. CONFIGURAÇÃO E CARREGAMENTO DOS DADOS ---
 
-# !! GARANTA QUE AS BIBLIOTECAS ABAIXO ESTÃO INSTALADAS !!
-# pip install rasterio tensorflow scikit-learn matplotlib
-
 # Lista dos arquivos de imagem de entrada
 
-folder_path = 'C:/Users/diogo/Documents/rasters_preprocessados/20240728/'
+folder_path = AUTOENCODER_FOLDER_PATH
 file_paths = [
     # folder_path + 'dem_curitiba_downsampled_20240728.tif',
     folder_path + 'lst_curitiba_20240728.tif',
@@ -130,7 +134,7 @@ all_pixels_normalized = scaler.transform(pixel_vectors[valid_pixels_mask])
 latent_representation = encoder_model.predict(training_data_normalized)
 
 print("Aplicando K-Means para agrupar os pixels...")
-n_clusters = 5
+n_clusters = 2
 kmeans = KMeans(n_clusters=n_clusters, random_state=42, n_init=10)
 cluster_labels = kmeans.fit_predict(latent_representation)
 
@@ -149,7 +153,7 @@ output_image_data[valid_pixels_mask] = cluster_labels
 classified_image = output_image_data.reshape((height, width))
 
 # Salvar a imagem classificada como um novo arquivo .tif
-output_filename_tif = 'imagem_clusterizada.tif'
+output_filename_tif = 'imagem_clusterizada_k_2.tif'
 if profile:
     profile.update(dtype=rasterio.int32, count=1, nodata=-1)
     with rasterio.open(output_filename_tif, 'w', **profile) as dst:
@@ -167,3 +171,29 @@ plt.savefig(output_filename_png)
 plt.show()
 
 print(f"Visualização da imagem salva como: {output_filename_png}")
+
+# Elbow Method
+
+# Lista para armazenar os valores de inércia (WCSS)
+wcss = []
+# Intervalo de valores de k que vamos testar
+k_range = range(1, 11) 
+
+print("Calculando a inércia para diferentes valores de k...")
+for i in k_range:
+    # Cria e treina o modelo K-Means
+    kmeans = KMeans(n_clusters=i, init='k-means++', random_state=42, n_init=10)
+    kmeans.fit(latent_representation)
+    
+    # Adiciona o valor da inércia (WCSS) à lista
+    wcss.append(kmeans.inertia_)
+
+# Plotar o gráfico do cotovelo
+plt.figure(figsize=(10, 6))
+plt.plot(k_range, wcss, marker='o', linestyle='--')
+plt.title('Método do Cotovelo (Elbow Method)')
+plt.xlabel('Número de Clusters (k)')
+plt.ylabel('Inércia (WCSS)')
+plt.xticks(k_range)
+plt.grid(True)
+plt.show()
